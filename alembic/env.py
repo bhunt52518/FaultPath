@@ -1,12 +1,12 @@
 from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config
-from sqlalchemy import pool
+from sqlalchemy import pool, text
 
 from alembic import context
 
 from app.db.base import Base
-from app.models import equipment, alarm
+from app.models import equipment, alarm, diagnostic, fault, user
 from app.db.session import DATABASE_URL
 
 # this is the Alembic Config object, which provides

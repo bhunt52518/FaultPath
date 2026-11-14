@@ -22,3 +22,4 @@ class AlarmDefinitionRepository:
         alarms_by_equipment = select(AlarmDefinition).where(AlarmDefinition.equipment_model_id == model_id)
          
         return self.db.scalars(alarms_by_equipment).all()
+    
