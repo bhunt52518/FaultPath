@@ -28,5 +28,9 @@ class EquipmentAssetRepository:
 
     def get_by_id(self, asset_id: int) -> EquipmentAsset | None:
         return self.db.get(EquipmentAsset, asset_id)
+
+    def create_asset(self, asset: EquipmentAsset) -> EquipmentAsset:
+        self.db.add(asset)
+        return asset
         
     

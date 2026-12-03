@@ -213,7 +213,7 @@ def test_get_open_faults_returns_empty_list(db_session):
 
     closed_fault = service.create_fault(equipment_asset_id=created_asset_a.id, alarm_definition_id=created_alarm.id)
     closed_fault.status = FaultStatus.CLOSED
-    db_session.commit()
+    
 
     retrieved_faults = service.get_open_faults()
 
