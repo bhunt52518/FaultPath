@@ -125,5 +125,11 @@ class DiagnosticSessionService:
 
         return retrieved_session
 
+    def get_session(self, session_id: int) -> DiagnosticSession | None:
+        return self.session_repository.get_by_id(session_id)
+
+    def get_sessions_by_fault(self, fault_id: int) -> list[DiagnosticSession]:
+        return self.session_repository.get_by_fault_id(fault_id)
+
 
         

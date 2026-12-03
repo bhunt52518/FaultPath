@@ -1,0 +1,15 @@
+ app/api/{ => routes}/alarm.py             |   0
+ app/api/{ => routes}/equipment.py         |   9 [32m+[m
+ app/api/routes/fault.py                   |  44 [32m+++++[m
+ app/main.py                               |  14 [32m+[m[31m-[m
+ app/repositories/diagnostic_repository.py |  29 [32m++++[m
+ app/repositories/equipment_repository.py  |   4 [32m+[m
+ app/schemas/equipment.py                  |  21 [32m++[m[31m-[m
+ app/schemas/fault.py                      |  23 [32m+++[m
+ app/services/diagnostic_service.py        | 129 [32m+++++++++++++++[m
+ app/services/equipment_service.py         |  33 [32m+++[m[31m-[m
+ tests/test_diagnostic_service.py          | 214 [32m++++++++++++++++++++++++[m
+ tests/test_equipment_service.py           |  58 [32m++++++[m[31m-[m
+ tests/test_fault_api.py                   | 263 [32m++++++++++++++++++++++++++++++[m
+ tests/test_fault_service.py               |   2 [32m+[m[31m-[m
+ 14 files changed, 833 insertions(+), 10 deletions(-)
