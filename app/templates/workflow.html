@@ -1,0 +1,528 @@
+
+
+{% extends "base.html" %}
+
+{% block content %}
+<section id="technician-dashboard" data-session-id="{{ session_id or '' }}">
+    <h2>Technician Dashboard</h2>
+
+    <!-- Load Existing Session -->
+    <form method="get" action="/technician">
+        <label for="session_id">Diagnostic Session ID</label>
+        <input
+            type="number"
+            id="session_id"
+            name="session_id"
+            min="1"
+            required
+            value="{{ session_id if session_id else '' }}"
+        >
+        <button type="submit">Load Session</button>
+    </form>
+
+    <!-- Create New Session -->
+    <div class="create-session-panel">
+        <h3>Create Diagnostic Session</h3>
+
+        <div class="session-fields">
+            <div>
+                <label for="fault_id">Fault Occurrence ID</label>
+                <input
+                    type="number"
+                    id="fault_id"
+                    min="1"
+                    required
+                >
+            </div>
+
+            <div>
+                <label for="technician_id">Technician ID</label>
+                <input
+                    type="number"
+                    id="technician_id"
+                    min="1"
+                    required
+                >
+            </div>
+        </div>
+
+        <label for="session_notes">Initial Notes</label>
+        <textarea
+            id="session_notes"
+            rows="3"
+            placeholder="Describe the initial fault condition..."
+        ></textarea>
+
+        <button
+            type="button"
+            id="create-session-button"
+            onclick="createDiagnosticSession()"
+        >
+            Create Session
+        </button>
+
+        <p id="create-session-error" role="alert" class="error"></p>
+    </div>
+
+    <!-- General Error -->
+    {% if error %}
+        <p role="alert" class="error">{{ error }}</p>
+    {% endif %}
+
+    <!-- Start Workflow -->
+    {% if workflow_not_started %}
+        <div class="step-card">
+            <h3>Start Troubleshooting Workflow</h3>
+            <p>This session does not have an assigned procedure.</p>
+
+            <label for="version_id">Procedure Version ID</label>
+            <input
+                type="number"
+                id="version_id"
+                min="1"
+                value="1"
+            >
+
+            <button
+                type="button"
+                id="start-workflow-button"
+                onclick="startWorkflow()"
+            >
+                Start Workflow
+            </button>
+
+            <p id="start-error" role="alert" class="error"></p>
+        </div>
+    {% endif %}
+
+    <!-- Existing Workflow -->
+    {% if workflow %}
+        <div class="workflow-details">
+            <h3>Session {{ workflow.session_id }}</h3>
+
+            <p>
+                Status:
+                <strong>{{ workflow.status.value }}</strong>
+            </p>
+
+            <p>
+                Procedure Version:
+                {{ workflow.procedure_version_id }}
+            </p>
+
+            <!-- Suspend / Resume -->
+            {% if workflow.status.value == "INPROGRESS" %}
+                <button
+                    type="button"
+                    id="session-status-button"
+                    onclick="changeSessionStatus('suspend')"
+                >
+                    Suspend Session
+                </button>
+            {% elif workflow.status.value == "SUSPENDED" %}
+                <button
+                    type="button"
+                    id="session-status-button"
+                    onclick="changeSessionStatus('resume')"
+                >
+                    Resume Session
+                </button>
+            {% endif %}
+
+            <p id="session-error" role="alert" class="error"></p>
+
+            <!-- Current Step -->
+            {% if workflow.current_step %}
+                <div class="step-card">
+                    <h3>
+                        Step {{ workflow.current_step.step_number }}
+                    </h3>
+
+                    <p>{{ workflow.current_step.instruction }}</p>
+
+                    {% if workflow.current_step.is_safety_critical %}
+                        <p class="safety-warning">
+                            Safety-critical step: confirmation required.
+                        </p>
+                    {% endif %}
+                </div>
+
+                {% if workflow.status.value == "INPROGRESS" %}
+                    <!-- Record Diagnostic Result -->
+                    <div class="diagnostic-controls">
+                        <h3>Record Diagnostic Result</h3>
+
+                        <label for="observations">
+                            Technician Observations
+                        </label>
+
+                        <textarea
+                            id="observations"
+                            rows="4"
+                            placeholder="Enter your findings and observations..."
+                        ></textarea>
+
+                        {% if workflow.current_step.is_safety_critical %}
+                            <div class="safety-confirmation">
+                                <label>
+                                    <input
+                                        type="checkbox"
+                                        id="safety_confirmed"
+                                    >
+                                    I acknowledge the safety-critical
+                                    instructions.
+                                </label>
+                            </div>
+                        {% endif %}
+
+                        <div class="outcome-buttons">
+                            <button
+                                type="button"
+                                class="pass-button"
+                                onclick="advanceWorkflow('PASS')"
+                            >
+                                PASS
+                            </button>
+
+                            <button
+                                type="button"
+                                class="fail-button"
+                                onclick="advanceWorkflow('FAIL')"
+                            >
+                                FAIL
+                            </button>
+                        </div>
+
+                        <p
+                            id="workflow-error"
+                            role="alert"
+                            class="error"
+                        ></p>
+                    </div>
+                {% elif workflow.status.value == "SUSPENDED" %}
+                    <p>
+                        This session is suspended.
+                        Resume the session before recording another result.
+                    </p>
+                {% endif %}
+
+            {% else %}
+                {% if workflow.status.value == "COMPLETED" %}
+                    <p class="completion-message">
+                        This diagnostic workflow has been completed.
+                    </p>
+                {% else %}
+                    <p>No current diagnostic step is available.</p>
+                {% endif %}
+            {% endif %}
+
+            <!-- Diagnostic History -->
+            {% if history %}
+                <div class="history-panel">
+                    <h3>Diagnostic History</h3>
+
+                    {% if history.results %}
+                        {% for result in history.results %}
+                            <div class="history-entry">
+                                <div class="history-heading">
+                                    <strong>
+                                        Step
+                                        {{ result.diagnostic_step.step_number }}
+                                    </strong>
+
+                                    <span class="outcome {{ result.outcome | lower }}">
+                                        {{ result.outcome }}
+                                    </span>
+                                </div>
+
+                                <p>
+                                    {{ result.diagnostic_step.instruction }}
+                                </p>
+
+                                <p>
+                                    <strong>Observations:</strong>
+                                    {{ result.observations or "None recorded" }}
+                                </p>
+
+                                <small>
+                                    Recorded: {{ result.recorded_at }}
+                                </small>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p>No diagnostic results have been recorded yet.</p>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+
+<script>
+let isSubmitting = false;
+
+// Helper: display an API error
+function displayError(element, detail, fallback) {
+    element.textContent =
+        typeof detail === "string" ? detail : fallback;
+}
+
+// Create a diagnostic session
+async function createDiagnosticSession() {
+    if (isSubmitting) return;
+
+    const faultId = Number(
+        document.getElementById("fault_id").value
+    );
+    const technicianId = Number(
+        document.getElementById("technician_id").value
+    );
+    const notes = document.getElementById("session_notes").value;
+
+    const errorElement = document.getElementById(
+        "create-session-error"
+    );
+    const button = document.getElementById(
+        "create-session-button"
+    );
+
+    errorElement.textContent = "";
+
+    if (
+        !Number.isInteger(faultId) || faultId < 1 ||
+        !Number.isInteger(technicianId) || technicianId < 1
+    ) {
+        errorElement.textContent =
+            "Enter valid fault occurrence and technician IDs.";
+        return;
+    }
+
+    isSubmitting = true;
+    button.disabled = true;
+
+    try {
+        const response = await fetch("/diagnostics", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                fault_id: faultId,
+                technician_id: technicianId,
+                notes: notes.trim() || null
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            displayError(
+                errorElement,
+                result.detail,
+                "Unable to create diagnostic session."
+            );
+            return;
+        }
+
+        window.location.href =
+            `/technician?session_id=${result.id}`;
+
+    } catch (error) {
+        errorElement.textContent =
+            "Unable to connect to the FaultPath server.";
+    } finally {
+        isSubmitting = false;
+        button.disabled = false;
+    }
+}
+
+// Start a troubleshooting workflow
+async function startWorkflow() {
+    if (isSubmitting) return;
+
+    const sessionId = document.getElementById(
+        "technician-dashboard"
+    ).dataset.sessionId;
+
+    const versionId = Number(
+        document.getElementById("version_id").value
+    );
+
+    const errorElement = document.getElementById("start-error");
+    const button = document.getElementById(
+        "start-workflow-button"
+    );
+
+    errorElement.textContent = "";
+
+    if (!Number.isInteger(versionId) || versionId < 1) {
+        errorElement.textContent =
+            "Enter a valid procedure version ID.";
+        return;
+    }
+
+    isSubmitting = true;
+    button.disabled = true;
+
+    try {
+        const response = await fetch(
+            `/diagnostics/${sessionId}/workflow/start`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    version_id: versionId
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            displayError(
+                errorElement,
+                result.detail,
+                "Unable to start workflow."
+            );
+            return;
+        }
+
+        window.location.reload();
+
+    } catch (error) {
+        errorElement.textContent =
+            "Unable to connect to the FaultPath server.";
+    } finally {
+        isSubmitting = false;
+        button.disabled = false;
+    }
+}
+
+// Submit PASS / FAIL result
+async function advanceWorkflow(outcome) {
+    if (isSubmitting) return;
+
+    const sessionId = document.getElementById(
+        "technician-dashboard"
+    ).dataset.sessionId;
+
+    const observations = document.getElementById(
+        "observations"
+    ).value;
+
+    const safetyCheckbox = document.getElementById(
+        "safety_confirmed"
+    );
+
+    const safetyConfirmed = safetyCheckbox
+        ? safetyCheckbox.checked
+        : false;
+
+    const errorElement = document.getElementById(
+        "workflow-error"
+    );
+
+    const buttons = document.querySelectorAll(
+        ".outcome-buttons button"
+    );
+
+    errorElement.textContent = "";
+
+    isSubmitting = true;
+    buttons.forEach(button => button.disabled = true);
+
+    try {
+        const response = await fetch(
+            `/diagnostics/${sessionId}/workflow/advance`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    outcome: outcome,
+                    observations: observations,
+                    safety_confirmed: safetyConfirmed
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            displayError(
+                errorElement,
+                result.detail,
+                "Unable to advance workflow."
+            );
+            return;
+        }
+
+        window.location.reload();
+
+    } catch (error) {
+        errorElement.textContent =
+            "Unable to connect to the FaultPath server.";
+    } finally {
+        isSubmitting = false;
+        buttons.forEach(button => button.disabled = false);
+    }
+}
+
+// Suspend or resume a session
+async function changeSessionStatus(action) {
+    if (isSubmitting) return;
+
+    const sessionId = document.getElementById(
+        "technician-dashboard"
+    ).dataset.sessionId;
+
+    const errorElement = document.getElementById(
+        "session-error"
+    );
+    const button = document.getElementById(
+        "session-status-button"
+    );
+
+    errorElement.textContent = "";
+
+    isSubmitting = true;
+    if (button) button.disabled = true;
+
+    try {
+        const response = await fetch(
+            `/diagnostics/${sessionId}/${action}`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({})
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            displayError(
+                errorElement,
+                result.detail,
+                "Unable to update session status."
+            );
+            return;
+        }
+
+        window.location.reload();
+
+    } catch (error) {
+        errorElement.textContent =
+            "Unable to connect to the FaultPath server.";
+    } finally {
+        isSubmitting = false;
+        if (button) button.disabled = false;
+    }
+}
+</script>
+{% endblock %}

@@ -6,7 +6,7 @@ from sqlalchemy import pool, text
 from alembic import context
 
 from app.db.base import Base
-from app.models import equipment, alarm, diagnostic, fault, user, procedure
+from app.models import equipment, alarm, diagnostic, fault, user, procedure, step_result
 from app.db.session import DATABASE_URL
 
 # this is the Alembic Config object, which provides

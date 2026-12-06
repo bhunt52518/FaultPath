@@ -1,4 +1,7 @@
 from datetime import datetime, timezone
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from app.models.step_result import DiagnosticStepResult
 
 from sqlalchemy import Integer, String, Text, DateTime, ForeignKey, Boolean
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -41,6 +44,7 @@ class DiagnosticStep(Base):
     procedure_version: Mapped[ProcedureVersion] = relationship(back_populates="diagnostic_steps")
     outgoing_transitions: Mapped[list["DiagnosticTransition"]] = relationship(foreign_keys="DiagnosticTransition.from_step_id", back_populates="from_step")
     incoming_transitions: Mapped[list["DiagnosticTransition"]] = relationship(foreign_keys="DiagnosticTransition.to_step_id", back_populates="to_step")
+    step_results: Mapped[list["DiagnosticStepResult"]] = relationship(back_populates="diagnostic_step")
 
 class DiagnosticTransition(Base):
     __tablename__ = "diagnostic_transitions"
@@ -48,7 +52,7 @@ class DiagnosticTransition(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     from_step_id: Mapped[int] = mapped_column(Integer, ForeignKey("diagnostic_steps.id"), nullable=False)
-    to_step_id: Mapped[int] = mapped_column(Integer, ForeignKey("diagnostic_steps.id"), nullable=False)
+    to_step_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("diagnostic_steps.id"), nullable=True)
     outcome: Mapped[str] = mapped_column(String, nullable=False)
     from_step: Mapped["DiagnosticStep"] = relationship(foreign_keys=[from_step_id], back_populates="outgoing_transitions")
     to_step: Mapped["DiagnosticStep"] = relationship(foreign_keys=[to_step_id], back_populates="incoming_transitions")

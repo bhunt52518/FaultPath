@@ -3,12 +3,15 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from app.models.fault import FaultOccurrence
     from app.models.user import User
+    from app.models.procedure import ProcedureVersion, DiagnosticStep
+    from app.models.step_result import DiagnosticStepResult
 
 from sqlalchemy import DateTime, Integer, Text, ForeignKey, Enum as SQLEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.models.enums import DiagnosticSessionStatus
+
 
 
 
@@ -27,6 +30,11 @@ class DiagnosticSession(Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     fault_occurrence: Mapped["FaultOccurrence"] = relationship(back_populates="sessions")
     technician: Mapped["User"] = relationship(back_populates="diagnostic_sessions")
+    procedure_version_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("procedure_versions.id"), nullable=True)
+    current_step_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("diagnostic_steps.id"), nullable=True)
+    procedure_version: Mapped["ProcedureVersion | None"] = relationship(foreign_keys=[procedure_version_id])
+    current_step: Mapped["DiagnosticStep | None"] = relationship(foreign_keys=[current_step_id])
+    step_results: Mapped[list["DiagnosticStepResult"]] = relationship(back_populates="diagnostic_session")
 
 
 

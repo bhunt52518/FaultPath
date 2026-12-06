@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
 
+
 from app.models.fault import FaultOccurrence
 from app.repositories.fault_repository import FaultOccurrenceRepository
 from app.repositories.equipment_repository import EquipmentAssetRepository

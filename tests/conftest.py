@@ -4,7 +4,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 
 from app.db.base import Base
-from app.models import equipment, alarm, fault, diagnostic, user, procedure
+from app.models import equipment, alarm, fault, diagnostic, user, procedure,step_result
 
 
 
