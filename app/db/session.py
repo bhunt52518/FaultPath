@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 from pathlib import Path
 
 from sqlalchemy import create_engine, event
+from sqlalchemy.engine import URL
 from sqlalchemy.orm import sessionmaker, Session
 from collections.abc import Generator
 
@@ -15,10 +16,17 @@ load_dotenv(BASE_DIR / ".env")
 
 # SQLite database configuration
 DATABASE_PATH = BASE_DIR / "faultpath.db"
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    f"sqlite:///{DATABASE_PATH.as_posix()}"
-)
+if os.getenv("DB_USER"):
+    DATABASE_URL = URL.create(
+        drivername="postgresql+psycopg",
+        username=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        host=os.getenv("DB_HOST", "localhost"),
+        port=int(os.getenv("DB_PORT", "5432")),
+        database=os.getenv("DB_NAME", "faultpath_dev"),
+    )
+else:
+    DATABASE_URL = f"sqlite:///{DATABASE_PATH.as_posix()}"
 
 # Database connectivity managment
 engine = create_engine(DATABASE_URL, echo=False)

@@ -1,7 +1,6 @@
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool, text
+from sqlalchemy import create_engine, pool
 
 from alembic import context
 
@@ -42,12 +41,10 @@ def run_migrations_offline() -> None:
     script output.
 
     """
-    url = DATABASE_URL
-    context.configure(
-        url=url,
-        target_metadata=target_metadata,
-        literal_binds=True,
-        dialect_opts={"paramstyle": "named"},
+    url = (
+        DATABASE_URL.render_as_string(hide_password=False)
+        if hasattr(DATABASE_URL, "render_as_string")
+        else DATABASE_URL
     )
 
     with context.begin_transaction():
@@ -61,11 +58,8 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    config.set_main_option("sqlalchemy.url", DATABASE_URL)
-
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
+    connectable = create_engine(
+        DATABASE_URL,
         poolclass=pool.NullPool,
     )
 
