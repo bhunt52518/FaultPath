@@ -1,3 +1,6 @@
+import os
+from dotenv import load_dotenv
+
 from pathlib import Path
 
 from sqlalchemy import create_engine, event
@@ -8,10 +11,14 @@ from collections.abc import Generator
 
 # Locate the FaultPath project root
 BASE_DIR = Path(__file__).resolve().parents[2]
+load_dotenv(BASE_DIR / ".env")
 
 # SQLite database configuration
 DATABASE_PATH = BASE_DIR / "faultpath.db"
-DATABASE_URL = f"sqlite:///{DATABASE_PATH.as_posix()}"
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    f"sqlite:///{DATABASE_PATH.as_posix()}"
+)
 
 # Database connectivity managment
 engine = create_engine(DATABASE_URL, echo=False)
@@ -20,11 +27,12 @@ engine = create_engine(DATABASE_URL, echo=False)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 #Enforces SQLite use of Forgein Keys
-@event.listens_for(engine, "connect")
-def enable_foreign_keys(dbapi_connection, connection_record):
-    cursor = dbapi_connection.cursor()
-    cursor.execute("PRAGMA foreign_keys=ON")
-    cursor.close()
+if engine.dialect.name == "sqlite":
+    @event.listens_for(engine, "connect")
+    def enable_foreign_keys(dbapi_connection, connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 # FastAPI dependency for database sessions
 def get_db() -> Generator[Session, None, None]:
